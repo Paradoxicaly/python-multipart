@@ -60,6 +60,12 @@ class Base64Decoder:
         :param data: base64 data to decode
         """
 
+        # Line breaks and other whitespace are not part of the base64 alphabet
+        # and must be ignored (RFC 2045 section 6.8, which also wraps encoded
+        # lines at 76 characters). Drop them before counting groups of 4.
+        written = len(data)
+        data = data.translate(None, b" \t\r\n")
+
         # Prepend any cache info to our data.
         if len(self.cache) > 0:
             data = bytes(self.cache) + data
@@ -85,7 +91,7 @@ class Base64Decoder:
             self.cache[:] = b""
 
         # Return the length of the data to indicate no error.
-        return len(data)
+        return written
 
     def close(self) -> None:
         """Close this decoder.  If the underlying object has a `close()`

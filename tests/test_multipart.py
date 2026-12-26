@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 import random
 import sys
@@ -749,6 +750,18 @@ class TestBase64Decoder(unittest.TestCase):
 
         f.close()
         parser.close.assert_called_once_with()
+
+    def test_ignores_line_breaks(self) -> None:
+        # RFC 2045 section 6.8: encoded lines are wrapped (at 76 characters)
+        # and characters outside the base64 alphabet must be ignored.
+        raw = bytes(range(256)) * 3
+        for newline in (b"\n", b"\r\n"):
+            encoded = base64.encodebytes(raw).replace(b"\n", newline)
+            for chunk_size in (len(encoded), 64, 7, 1):
+                self.setUp()
+                for i in range(0, len(encoded), chunk_size):
+                    self.d.write(encoded[i : i + chunk_size])
+                self.assert_data(raw)
 
     def test_bad_length(self) -> None:
         self.d.write(b"Zm9vYmF")  # missing ending 'y'
